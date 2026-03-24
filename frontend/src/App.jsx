@@ -13,11 +13,21 @@ import { getDocuments } from './api/ragApi';
 import { useAppContext } from './context/AppContext';
 import TeacherDashboard from './components/TeacherDashboard';
 import ProgressAnalytics from './components/ProgressAnalytics';
+import LoginPage from './components/LoginPage';
+
 // Local storage keys
 const COACHES_KEY = 'edumorph_coaches';
 const COACH_DOCS_KEY = 'edumorph_coach_documents';
 
 export default function App() {
+    const [currentUser, setCurrentUser] = useState(() => {
+        const token = localStorage.getItem('edumorph_token');
+        const role = localStorage.getItem('edumorph_role');
+        const id = localStorage.getItem('edumorph_user_id');
+        const name = localStorage.getItem('edumorph_user_name') || 'EduMorph User';
+        return token ? { id, role, name } : null;
+    });
+
     const [coaches, setCoaches] = useState([]);
     const [activeCoach, setActiveCoach] = useState(null);
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -33,6 +43,21 @@ export default function App() {
     const [searchQuery, setSearchQuery] = useState('');
     const { isTeacherMode, setIsTeacherMode, teacherAlerts, activeAlert, setActiveAlert } = useAppContext();
     const languages = ['English', 'हिंदी', 'मराठी', 'தமிழ்'];
+
+    useEffect(() => {
+        if (currentUser) {
+            setIsTeacherMode(currentUser.role === 'teacher');
+        }
+    }, [currentUser, setIsTeacherMode]);
+
+    const handleLogout = () => {
+        localStorage.removeItem('edumorph_token');
+        localStorage.removeItem('edumorph_role');
+        localStorage.removeItem('edumorph_user_id');
+        localStorage.removeItem('edumorph_user_name');
+        setCurrentUser(null);
+        setShowProfileDropdown(false);
+    };
 
     const handleSearch = (e) => {
         e.preventDefault();
@@ -377,6 +402,10 @@ export default function App() {
         }
     };
 
+    if (!currentUser) {
+        return <LoginPage onLogin={(user) => setCurrentUser(user)} />;
+    }
+
     return (
         <div className="min-h-screen bg-gradient-to-br from-blue-50 to-purple-50">
             {/* Header - Matching Reference */}
@@ -411,29 +440,7 @@ export default function App() {
                             />
                         </form>
                     </div>
-                    {/* Teacher mode toggle */}
-                    <div className="flex items-center space-x-2 bg-gray-100 rounded-full p-1">
-                        <button
-                            onClick={() => setIsTeacherMode(false)}
-                            className={`px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${
-                                !isTeacherMode
-                                    ? 'bg-white shadow text-blue-600'
-                                    : 'text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            🎓 Student
-                        </button>
-                        <button
-                            onClick={() => setIsTeacherMode(true)}
-                            className={`px-3 py-1 rounded-full text-xs font-semibold transition-all duration-300 ${
-                                isTeacherMode
-                                    ? 'bg-white shadow text-purple-600'
-                                    : 'text-gray-500 hover:text-gray-700'
-                            }`}
-                        >
-                            🏫 Teacher
-                        </button>
-                    </div>
+                    {/* Teacher mode toggle removed for standard users per request */}
                     <div className="flex items-center space-x-4">
                         <button 
                             className="p-2 hover:bg-gray-100 rounded-lg flex items-center space-x-1"
@@ -468,8 +475,8 @@ export default function App() {
                             {showProfileDropdown && (
                                 <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50">
                                     <div className="px-4 py-2 border-b border-gray-100">
-                                        <p className="font-semibold text-gray-800">Student</p>
-                                        <p className="text-sm text-gray-600">EduMorph User</p>
+                                        <p className="font-semibold text-gray-800">{currentUser?.name}</p>
+                                        <p className="text-sm text-gray-600 capitalize">{currentUser?.role}</p>
                                     </div>
                                     <a href="#" className="flex items-center px-4 py-2 hover:bg-gray-50">
                                         <Settings className="w-4 h-4 mr-3 text-gray-400" />
@@ -483,10 +490,14 @@ export default function App() {
                                         <TrendingUp className="w-4 h-4 mr-3 text-gray-400" />
                                         Progress
                                     </button>
-                                    <a href="#" className="flex items-center px-4 py-2 hover:bg-gray-50 text-red-600">
+                                    <button
+                                        type="button"
+                                        onClick={handleLogout}
+                                        className="flex items-center w-full px-4 py-2 hover:bg-gray-50 text-red-600 text-left cursor-pointer"
+                                    >
                                         <LogOut className="w-4 h-4 mr-3" />
                                         Logout
-                                    </a>
+                                    </button>
                                 </div>
                             )}
                         </div>

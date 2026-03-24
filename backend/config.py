@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     
     # Document Processing
     max_file_size_mb: int = Field(default=10, env="MAX_FILE_SIZE_MB")
-    supported_extensions: list[str] = [".pdf", ".txt", ".md", ".markdown"]
+    supported_extensions: list[str] = [".pdf", ".txt", ".md", ".markdown", ".docx", ".epub"]
     chunk_size: int = Field(default=500, env="CHUNK_SIZE")
     chunk_overlap: int = Field(default=50, env="CHUNK_OVERLAP")
     
@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     
     # Logging
     log_level: str = Field(default="INFO", env="LOG_LEVEL")
+    
+    # Database (Phase 3)
+    default_user_id: str = Field(default="", env="DEFAULT_USER_ID")
+
+    # JWT Auth (Phase 4)
+    jwt_secret: str = Field(default="change-me-in-production", env="JWT_SECRET")
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = Field(default=1440, env="JWT_EXPIRE_MINUTES")  # 24 hrs
     
     # Application
     app_name: str = "EduMorph RAG"

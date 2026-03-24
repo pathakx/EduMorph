@@ -92,6 +92,14 @@ async def upload_document(file: UploadFile = File(...)):
             file_type=file_ext,
             file_size=len(content)
         )
+
+        # Persist raw file to local upload directory (Phase 4 Step 6)
+        try:
+            from backend.services.db_service import save_file_to_disk
+            from backend.config import get_settings as _cfg
+            save_file_to_disk(content, f"{document_id}_{filename}", _cfg().upload_dir)
+        except Exception as store_err:
+            logger.warning(f"File disk save skipped (non-critical): {store_err}")
         
         logger.info(f"Successfully processed {filename}: {num_chunks} chunks")
         

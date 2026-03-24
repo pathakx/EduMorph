@@ -5,8 +5,13 @@ Endpoints for asking questions and system health.
 
 import time
 import logging
+import json
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Request
+from fastapi.responses import StreamingResponse
+from slowapi import Limiter
+from slowapi.util import get_remote_address
+from pydantic import BaseModel
 
 from backend.config import get_settings
 from backend.models import (
@@ -21,8 +26,13 @@ from backend.services.vector_store import get_vector_store
 from backend.services.llm_service import get_llm_service
 
 logger = logging.getLogger(__name__)
-
+limiter = Limiter(key_func=get_remote_address)
 router = APIRouter(tags=["Question-Answering"])
+
+
+class StreamQuestionRequest(BaseModel):
+    question: str
+    history: list[dict] = []  # [{"role": "user"|"assistant", "content": "..."}]
 
 
 @router.post(
@@ -33,7 +43,8 @@ router = APIRouter(tags=["Question-Answering"])
         503: {"model": ErrorResponse, "description": "LLM service unavailable"}
     }
 )
-async def ask_question(request: QuestionRequest):
+@limiter.limit("20/minute")
+async def ask_question(request: Request, body: QuestionRequest = None):
     """
     Ask a question about the uploaded educational materials.
     
@@ -47,7 +58,7 @@ async def ask_question(request: QuestionRequest):
     start_time = time.time()
     
     try:
-        question = request.question.strip()
+        question = body.question.strip()
 
         # Log engagement event (Phase 3)
         try:
@@ -154,6 +165,54 @@ async def ask_question(request: QuestionRequest):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to process question: {str(e)}"
         )
+
+
+@router.post("/ask/stream", tags=["Question-Answering"])
+@limiter.limit("20/minute")
+async def ask_stream(request: Request, body: StreamQuestionRequest):
+    """Streaming version of /ask — returns Server-Sent Events (SSE)."""
+    question = body.question.strip()
+    if len(question) < 3:
+        raise HTTPException(status_code=400, detail="Question too short")
+
+    vector_store = get_vector_store()
+    llm_service = get_llm_service()
+
+    if not llm_service.is_configured():
+        raise HTTPException(status_code=503, detail="LLM not configured")
+
+    results = vector_store.query(query_text=question, n_results=5) if vector_store.has_documents() else {}
+    docs = results.get("documents", [[]])[0] if results else []
+    context = "\n\n---\n\n".join(docs) if docs else "No relevant context found in uploaded materials."
+
+    messages = [
+        {"role": "system", "content": f"You are an educational AI assistant. Answer ONLY from the context below. Cite sources when possible.\n\nContext:\n{context}"},
+        *body.history[-6:],  # last 3 turns for memory
+        {"role": "user", "content": question}
+    ]
+
+    async def event_generator():
+        try:
+            stream = llm_service.client.chat.completions.create(
+                model=llm_service.settings.llm_model,
+                messages=messages,
+                stream=True,
+                temperature=0.2,
+                max_tokens=1024
+            )
+            for chunk in stream:
+                delta = chunk.choices[0].delta.content or ""
+                if delta:
+                    yield f"data: {json.dumps({'token': delta})}\n\n"
+            yield "data: [DONE]\n\n"
+        except Exception as e:
+            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    )
 
 
 @router.get(

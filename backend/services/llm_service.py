@@ -44,9 +44,9 @@ Never guess or hallucinate information."""
 
 FLASHCARD_SYSTEM_PROMPT = """You are an expert educational content designer for EduMorph. Create rich, comprehensive study-note flashcards from the given materials.
 
-Output valid JSON only: a single array of flashcard objects. No markdown, no text before or after the array.
+Output valid JSON ONLY. The JSON must be an object containing a single key "flashcards" which holds an array of flashcard objects.
 
-For each flashcard object, include ANY of the following keys that apply (all string values; use "" if not applicable). Do NOT restrict yourself to a few—fill as many as genuinely apply so the student has full, useful notes.
+For each flashcard object, include ANY of the following keys that apply (all string values; use "" if not applicable). Ensure explanations are succinct but clear to avoid overly long responses.
 
 - "concept": Short title (e.g. "Newton's First Law")
 - "definition": One-line or one-paragraph definition
@@ -70,7 +70,9 @@ For each flashcard object, include ANY of the following keys that apply (all str
 - "mnemonics": Memory aids if applicable
 - "comparison": Comparison with similar concepts if relevant
 
-Create 5–12 flashcards covering the main concepts. Vary the mix: some cards can be definition-focused, some explanation-heavy, some application-focused. Base everything ONLY on the given document context. Use empty string "" for any key that does not apply."""
+- "comparison": Comparison with similar concepts if relevant
+
+Create 3–7 flashcards covering the main concepts. Vary the mix: some cards can be definition-focused, some explanation-heavy, some application-focused. Base everything ONLY on the given document context. Use empty string "" for any key that does not apply."""
 
 
 class LLMService:
@@ -203,7 +205,7 @@ Please provide a helpful, educational answer based ONLY on the context above."""
 
 Output a JSON array of flashcard objects. Each object can include any of: concept, definition, deep_explanation, key_terms, formulas_or_rules, examples, real_life_examples, common_mistakes, exam_tips, prerequisites, past_scope, future_scope, applications, how_to_relate, study_resources, summary, related_concepts, practice_suggestions, visual_note, mnemonics, comparison. Include real_life_examples where possible so topics are explained with everyday situations. Use "" for keys that don't apply. Output nothing else except the JSON array."""
 
-        max_tokens_flashcards = 4096
+        max_tokens_flashcards = 2000
         raw = ""
 
         try:
@@ -215,19 +217,23 @@ Output a JSON array of flashcard objects. Each object can include any of: concep
                 ],
                 temperature=0.2,
                 max_tokens=max_tokens_flashcards,
+                response_format={"type": "json_object"},
             )
             raw = response.choices[0].message.content.strip()
-            # Extract JSON array (handle optional markdown code block)
-            json_match = re.search(r"\[[\s\S]*\]", raw)
+            # Extract JSON object (handle optional markdown code block)
+            json_match = re.search(r"\{[\s\S]*\}", raw)
             if json_match:
                 raw = json_match.group(0)
             data = json.loads(raw)
-            if not isinstance(data, list):
+            flashcards_array = data.get("flashcards", [])
+            
+            if not isinstance(flashcards_array, list):
                 return []
+                
             # Normalize: keep concept required, pass through any other string keys
             out = []
             skip_keys = {"concept"}
-            for i, item in enumerate(data):
+            for i, item in enumerate(flashcards_array):
                 if not isinstance(item, dict):
                     continue
                 card = {"concept": str(item.get("concept", "")).strip() or f"Concept {i + 1}"}

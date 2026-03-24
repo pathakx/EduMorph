@@ -250,3 +250,40 @@ def get_peer_benchmarks(user_id: str) -> list:
             "diff": round(user_score - class_avg)
         })
     return result
+
+
+# ── Local File Storage (Phase 4 — adapted from Supabase Storage) ──────────────
+
+import os
+import shutil
+from pathlib import Path
+
+
+def save_file_to_disk(file_bytes: bytes, filename: str, upload_dir: str) -> str:
+    """Save uploaded file bytes to the local upload directory. Returns the full path."""
+    dest_dir = Path(upload_dir)
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest_path = dest_dir / filename
+    with open(dest_path, "wb") as f:
+        f.write(file_bytes)
+    logger.info(f"File saved to disk: {dest_path}")
+    return str(dest_path)
+
+
+def get_file_from_disk(filename: str, upload_dir: str) -> bytes:
+    """Read a previously saved file from the upload directory."""
+    path = Path(upload_dir) / filename
+    if not path.exists():
+        raise FileNotFoundError(f"File not found: {filename}")
+    return path.read_bytes()
+
+
+def delete_file_from_disk(filename: str, upload_dir: str) -> bool:
+    """Delete a file from the upload directory. Returns True if deleted."""
+    path = Path(upload_dir) / filename
+    if path.exists():
+        path.unlink()
+        logger.info(f"File deleted: {path}")
+        return True
+    return False
+

@@ -1,15 +1,50 @@
 import { Bot, User, FileText } from 'lucide-react';
 
-export default function MessageBubble({ message }) {
-    const isUser = message.role === 'user';
+function CitationText({ text, sources, onCitationClick }) {
+    if (!text) return null;
+    
+    // Split by [Doc N...] or similar citations
+    const parts = text.split(/(\[Doc\s*\d+(?:,\s*Pg\s*\d+)?\])/gi);
+    
+    return (
+        <span className="whitespace-pre-wrap">
+            {parts.map((part, i) => {
+                const match = part.match(/\[Doc\s*(\d+)(?:,\s*Pg\s*(\d+))?\]/i);
+                if (match && sources) {
+                    const docIdx = parseInt(match[1]) - 1;
+                    const page = match[2] ? parseInt(match[2]) : 1;
+                    const source = sources[docIdx];
+                    
+                    return (
+                        <button key={i}
+                            onClick={() => source && onCitationClick && onCitationClick(source, page)}
+                            className="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-blue-100 text-blue-700 text-xs font-semibold hover:bg-blue-200 transition-colors"
+                            title={source ? source.document_name : 'Unknown source'}
+                        >
+                            {part}
+                        </button>
+                    );
+                }
+                
+                // Simple bold parsing
+                const boldParts = part.split(/(\*\*.*?\*\*)/g);
+                return (
+                    <span key={i}>
+                        {boldParts.map((bp, j) => {
+                            if (bp.startsWith('**') && bp.endsWith('**')) {
+                                return <strong key={j}>{bp.slice(2, -2)}</strong>;
+                            }
+                            return <span key={j}>{bp}</span>;
+                        })}
+                    </span>
+                );
+            })}
+        </span>
+    );
+}
 
-    const formatContent = (text) => {
-        let formatted = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-        formatted = formatted.replace(/\*(.+?)\*/g, '<em>$1</em>');
-        formatted = formatted.replace(/\n/g, '<br>');
-        formatted = formatted.replace(/^- (.+)$/gm, '• $1');
-        return formatted;
-    };
+export default function MessageBubble({ message, onCitationClick }) {
+    const isUser = message.role === 'user';
 
     return (
         <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -32,10 +67,13 @@ export default function MessageBubble({ message }) {
                         ? 'bg-red-50 text-red-700 border border-red-200'
                         : 'bg-white text-gray-800 border border-gray-200 shadow-sm'
                 }`}>
-                    <div
-                        className="text-sm leading-relaxed"
-                        dangerouslySetInnerHTML={{ __html: formatContent(message.content) }}
-                    />
+                    <div className="text-sm leading-relaxed">
+                        <CitationText 
+                            text={message.content} 
+                            sources={message.sources} 
+                            onCitationClick={onCitationClick} 
+                        />
+                    </div>
 
                     {/* Sources */}
                     {message.sources && message.sources.length > 0 && (

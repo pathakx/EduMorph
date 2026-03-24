@@ -6,14 +6,16 @@ Generate rich, notebook-style flashcards from uploaded documents.
 import logging
 from typing import Any, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from backend.services.vector_store import get_vector_store
 from backend.services.llm_service import get_llm_service
 
 logger = logging.getLogger(__name__)
-
+limiter = Limiter(key_func=get_remote_address)
 router = APIRouter(prefix="/flashcards", tags=["Flashcards"])
 
 # Human-readable labels for markdown/download (key -> heading)
@@ -82,7 +84,8 @@ def _flashcards_to_markdown(flashcards: list[dict], workspace_name: Optional[str
 
 
 @router.post("/generate", response_model=FlashcardGenerateResponse)
-async def generate_flashcards(request: FlashcardGenerateRequest):
+@limiter.limit("10/minute")
+async def generate_flashcards(request: Request, body: FlashcardGenerateRequest = None):
     """
     Generate a full set of rich flashcards from the given (or all) documents.
 
@@ -113,8 +116,8 @@ async def generate_flashcards(request: FlashcardGenerateRequest):
             )
 
         # Resolve document IDs: use provided list or all documents
-        if request.document_ids:
-            document_ids = request.document_ids
+        if body and body.document_ids:
+            document_ids = body.document_ids
         else:
             all_docs = vector_store.get_all_documents()
             document_ids = [d.get("id") for d in all_docs if d.get("id")]
@@ -127,7 +130,7 @@ async def generate_flashcards(request: FlashcardGenerateRequest):
 
         chunks = vector_store.get_chunks_by_document_ids(
             document_ids,
-            max_chunks=80
+            max_chunks=15
         )
 
         if not chunks:

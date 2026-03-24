@@ -61,6 +61,9 @@ htmlcov/
 Thumbs.db
 
 # Temporary files
-tmp/
-temp/
 *.tmp
+
+# JS
+node_modules/
+dist/
+.env

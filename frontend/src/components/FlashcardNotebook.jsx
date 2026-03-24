@@ -8,6 +8,7 @@ import {
     Link2,
 } from 'lucide-react';
 import { generateFlashcards } from '../api/ragApi';
+import FlashcardGrid3D from './FlashcardGrid3D';
 
 // Human-readable labels for all possible flashcard keys (matches backend + any extra)
 const SECTION_LABELS = {
@@ -183,7 +184,7 @@ export default function FlashcardNotebook({
                                     {workspaceName && ` — ${workspaceName}`}
                                 </h2>
                                 <p className="text-blue-100 text-sm mt-1">
-                                    {data.flashcards.length} note{data.flashcards.length !== 1 ? 's' : ''}
+                                    {data.flashcards.length} card{data.flashcards.length !== 1 ? 's' : ''} — click any to flip
                                 </p>
                             </div>
                         </div>
@@ -198,23 +199,11 @@ export default function FlashcardNotebook({
                     </div>
                 </div>
 
-                {/* Uniform grid: same-size cards, no empty spaces */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {data.flashcards.map((card, index) => (
-                        <FlashcardTile key={index} index={index} card={card} />
-                    ))}
-                </div>
-
-                <div className="flex justify-center pt-4">
-                    <button
-                        type="button"
-                        onClick={handleDownload}
-                        className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all"
-                    >
-                        <Download size={20} />
-                        Download page (share or print)
-                    </button>
-                </div>
+                {/* 3D Flip Grid */}
+                <FlashcardGrid3D
+                    flashcards={data.flashcards}
+                    onDownload={handleDownload}
+                />
             </div>
         );
     }

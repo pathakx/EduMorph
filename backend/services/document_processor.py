@@ -5,6 +5,7 @@ Extracts text from various document formats.
 
 import logging
 from pathlib import Path
+import io
 
 import fitz  # PyMuPDF
 
@@ -20,6 +21,8 @@ class DocumentProcessor:
             ".txt": self._extract_text,
             ".md": self._extract_text,
             ".markdown": self._extract_text,
+            ".docx": self._extract_docx,
+            ".epub": self._extract_epub,
         }
     
     def extract_text(self, content: bytes, file_extension: str, filename: str = "") -> str:
@@ -89,6 +92,35 @@ class DocumentProcessor:
         
         # Fallback with error handling
         return content.decode('utf-8', errors='replace')
+    
+    def _extract_docx(self, content: bytes) -> str:
+        """Extract text from DOCX content using python-docx."""
+        try:
+            import docx
+            doc = docx.Document(io.BytesIO(content))
+            paragraphs = [p.text for p in doc.paragraphs if p.text.strip()]
+            return "\n".join(paragraphs)
+        except Exception as e:
+            raise ValueError(f"DOCX extraction error: {str(e)}")
+    
+    def _extract_epub(self, content: bytes) -> str:
+        """Extract text from EPUB content using ebooklib + BeautifulSoup."""
+        try:
+            import ebooklib
+            from ebooklib import epub
+            from bs4 import BeautifulSoup
+            
+            book = epub.read_epub(io.BytesIO(content))
+            chapters = []
+            for item in book.get_items():
+                if item.get_type() == ebooklib.ITEM_DOCUMENT:
+                    soup = BeautifulSoup(item.get_content(), "html.parser")
+                    text = soup.get_text(separator="\n")
+                    if text.strip():
+                        chapters.append(text)
+            return "\n\n".join(chapters)
+        except Exception as e:
+            raise ValueError(f"EPUB extraction error: {str(e)}")
     
     def _clean_text(self, text: str) -> str:
         """Clean extracted text."""

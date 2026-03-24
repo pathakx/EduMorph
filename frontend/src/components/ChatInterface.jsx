@@ -3,12 +3,16 @@ import { Send, Sparkles, FileText, Loader, ArrowLeft, Zap, Search, Bookmark, Bra
 import { askQuestion } from '../api/ragApi';
 import MessageBubble from './MessageBubble';
 import FlashCard from './FlashCard';
+import CitationSplitScreen from './CitationSplitScreen';
 
-export default function ChatInterface({ coachName, onBack, mode = 'chat' }) {
+export default function ChatInterface({ coachName, onBack, mode = 'chat', documentIds }) {
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [flashcards, setFlashcards] = useState([]);
+    const [pdfSource, setPdfSource] = useState(null);
+    const [splitOpen, setSplitOpen] = useState(false);
+    
     const messagesEndRef = useRef(null);
     const hasInitialized = useRef(false);
 
@@ -218,9 +222,19 @@ export default function ChatInterface({ coachName, onBack, mode = 'chat' }) {
             )}
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+            <div className={`flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 ${splitOpen ? 'pr-4' : ''}`}>
                 {messages.map((msg) => (
-                    <MessageBubble key={msg.id} message={msg} />
+                    <MessageBubble 
+                        key={msg.id} 
+                        message={msg} 
+                        onCitationClick={(source, page) => {
+                            // Temporary URL construction - ideally, you'd fetch a signed URL or serve the file
+                            // We construct the path based on backend's local storage approach
+                            const url = `http://localhost:8000/uploads/${source.document_id}_${source.document_name}`;
+                            setPdfSource({ url, page });
+                            setSplitOpen(true);
+                        }}
+                    />
                 ))}
 
                 {isLoading && (
@@ -273,6 +287,14 @@ export default function ChatInterface({ coachName, onBack, mode = 'chat' }) {
                     </button>
                 </div>
             </form>
+            {/* Split Screen for PDF */}
+            {splitOpen && pdfSource && (
+                <CitationSplitScreen 
+                    sourceUrl={pdfSource.url} 
+                    pageNumber={pdfSource.page} 
+                    onClose={() => setSplitOpen(false)} 
+                />
+            )}
         </div>
     );
 }
