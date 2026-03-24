@@ -4,7 +4,8 @@ import AlertPanel from './AlertPanel';
 import ClassroomHeatmap from './ClassroomHeatmap';
 import SyllabusCoverageTracker from './SyllabusCoverageTracker';
 import RemedialWorksheetPanel from './RemedialWorksheetPanel';
-import { getClassHeatmap, getTeacherAlerts, getSyllabusCoverage, getStudents } from '../api/ragApi';
+import EngagementTable from './EngagementTable';
+import { getEngagementSummary, runDiagnostic, getSyllabusCoverage, getStudents } from '../api/ragApi';
 
 const KNOWN_TOPICS = ["Newton's Laws", "Kinetic Friction", "Thermodynamics", "Waves", "Optics"];
 
@@ -13,6 +14,7 @@ export default function TeacherDashboard({ coaches, documents }) {
     const [alerts, setAlerts]               = useState([]);
     const [coverage, setCoverage]           = useState(null);
     const [students, setStudents]           = useState([]);
+    const [engagement, setEngagement]       = useState([]);
     const [loading, setLoading]             = useState(true);
     const [activeAlert, setActiveAlert]     = useState(null); // for remedial panel
     const [error, setError]                 = useState('');
@@ -21,14 +23,21 @@ export default function TeacherDashboard({ coaches, documents }) {
         setLoading(true);
         setError('');
         try {
-            const [heatmap, alertsData, coverageData, studentsData] = await Promise.all([
-                getClassHeatmap(),
-                getTeacherAlerts(),
+            const [heatmap, alertsData, engagementData, coverageData, studentsData] = await Promise.all([
+                fetch('/api/analytics/heatmap').then(r => r.json()),
+                runDiagnostic(),   // runs AI diagnostic and returns fresh alerts
+                getEngagementSummary(),
                 getSyllabusCoverage(KNOWN_TOPICS, ["Newton's Laws", "Kinetic Friction"]),
                 getStudents(),
             ]);
-            setHeatmapData(heatmap);
+            
+            setHeatmapData({ 
+                rows: heatmap.rows, 
+                topics: [...new Set(heatmap.rows.map(r => r.topic))], 
+                student_count: [...new Set(heatmap.rows.map(r => r.student_id))].length 
+            });
             setAlerts(alertsData.alerts || []);
+            setEngagement(engagementData.engagement || []);
             setCoverage(coverageData);
             setStudents(studentsData.students || []);
         } catch (e) {
@@ -97,6 +106,11 @@ export default function TeacherDashboard({ coaches, documents }) {
                     alerts={alerts}
                     onGenerateRemedial={(alert) => setActiveAlert(alert)}
                 />
+            </section>
+
+            {/* Engagement Summary Integration */}
+            <section>
+                <EngagementTable engagement={engagement} />
             </section>
 
             {/* Coverage + Heatmap grid */}

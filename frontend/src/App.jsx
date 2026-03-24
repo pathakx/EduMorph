@@ -12,7 +12,7 @@ import FlashcardNotebook from './components/FlashcardNotebook';
 import { getDocuments } from './api/ragApi';
 import { useAppContext } from './context/AppContext';
 import TeacherDashboard from './components/TeacherDashboard';
-
+import ProgressAnalytics from './components/ProgressAnalytics';
 // Local storage keys
 const COACHES_KEY = 'edumorph_coaches';
 const COACH_DOCS_KEY = 'edumorph_coach_documents';
@@ -356,8 +356,7 @@ export default function App() {
                 return <WelcomeScreen onCreateCoach={() => setShowCreateModal(true)} />;
             case 'progress':
                 return (
-                    <Dashboard
-                        title="Progress"
+                    <ProgressAnalytics
                         coachName={activeCoach?.subject}
                         onBack={activeCoach ? () => setView('dashboard') : () => setView('welcome')}
                     />

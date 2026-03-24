@@ -211,7 +211,29 @@ async def evaluate_quiz(request: QuizEvaluateRequest):
             ))
         
         processing_time = (time.time() - start_time) * 1000
-        
+        # Save quiz result to Neon PostgreSQL (Phase 3)
+        try:
+            from backend.services import db_service
+            from backend.config import get_settings
+            user_id = get_settings().default_user_id
+            if user_id:
+                db_service.save_quiz_attempt(
+                    user_id=user_id,
+                    quiz_id=request.quiz_id,
+                    topic=request.questions[0].get("topic", "General") if request.questions else "General",
+                    score=eval_data.get("overall_score", 0),
+                    total_questions=len(request.questions),
+                    incorrect_concepts=[
+                        concept
+                        for e in eval_data.get("evaluations", [])
+                        for concept in e.get("missing_concepts", [])
+                    ],
+                    strong_areas=eval_data.get("strong_areas", []),
+                    weak_areas=eval_data.get("weak_areas", [])
+                )
+        except Exception as db_err:
+            logger.warning(f"DB save skipped (non-critical): {db_err}")
+            
         return QuizEvaluateResponse(
             quiz_id=request.quiz_id,
             evaluations=evaluations,

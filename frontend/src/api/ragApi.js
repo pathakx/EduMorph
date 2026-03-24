@@ -180,3 +180,50 @@ export async function getStudents() {
     return res.json();
 }
 
+// ── Student Analytics API ─────────────────────────────────────────────────
+
+export async function getUserMastery(userId) {
+    const res = await fetch(`${API_BASE}/analytics/mastery/${userId}`);
+    if (!res.ok) throw new Error('Failed to fetch mastery');
+    return res.json();
+}
+
+export async function getQuizHistory(userId) {
+    const res = await fetch(`${API_BASE}/analytics/history/${userId}`);
+    if (!res.ok) throw new Error('Failed to fetch history');
+    return res.json();
+}
+
+export async function getExamReadiness(userId) {
+    const res = await fetch(`${API_BASE}/analytics/readiness/${userId}`);
+    if (!res.ok) throw new Error('Failed to fetch readiness');
+    return res.json();
+}
+
+export async function getPeerBenchmarks(userId) {
+    const res = await fetch(`${API_BASE}/analytics/benchmarks/${userId}`);
+    if (!res.ok) throw new Error('Failed to fetch benchmarks');
+    return res.json();
+}
+
+export async function generateStudyPath(userId, examDate, subject = 'General') {
+    const res = await fetch(`${API_BASE}/analytics/study-path`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, exam_date: examDate, subject }),
+    });
+    if (!res.ok) throw new Error('Failed to generate study path');
+    return res.json();
+}
+
+export async function runDiagnostic() {
+    const res = await fetch(`${API_BASE}/analytics/run-diagnostic`, { method: 'POST' });
+    if (!res.ok) throw new Error('Diagnostic failed');
+    return res.json();
+}
+
+export async function getEngagementSummary() {
+    const res = await fetch(`${API_BASE}/analytics/engagement`);
+    if (!res.ok) throw new Error('Failed to fetch engagement');
+    return res.json();
+}

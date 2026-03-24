@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.config import get_settings
-from backend.routers import documents, qa, quiz, flashcards, teacher
+from backend.routers import documents, qa, quiz, flashcards, teacher, analytics
 
 # Configure logging
 logging.basicConfig(
@@ -102,6 +102,7 @@ app.include_router(qa.router)
 app.include_router(quiz.router)
 app.include_router(flashcards.router)
 app.include_router(teacher.router)
+app.include_router(analytics.router)
 
 
 @app.get("/", tags=["Root"])

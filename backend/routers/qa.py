@@ -48,6 +48,16 @@ async def ask_question(request: QuestionRequest):
     
     try:
         question = request.question.strip()
+
+        # Log engagement event (Phase 3)
+        try:
+            from backend.services import db_service
+            from backend.config import get_settings
+            uid = get_settings().default_user_id
+            if uid:
+                db_service.log_event(uid, "chat_question", {"question_preview": question[:80]})
+        except Exception:
+            pass
         
         if len(question) < 3:
             raise HTTPException(
