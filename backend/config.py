@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = Field(default=1440, env="JWT_EXPIRE_MINUTES")  # 24 hrs
     
+    # Phase 5 Architecture (Redis + Qdrant)
+    redis_url: str = Field(default="redis://localhost:6379", env="REDIS_URL")
+    qdrant_url: str = Field(default="http://localhost:6333", env="QDRANT_URL")
+    qdrant_api_key: str = Field(default="", env="QDRANT_API_KEY")
+    qdrant_curriculum_collection: str = Field(default="edumorph_curriculum", env="QDRANT_CURRICULUM_COLLECTION")
+    qdrant_memory_collection: str = Field(default="edumorph_student_memory", env="QDRANT_MEMORY_COLLECTION")
+    redis_session_ttl: int = Field(default=3600, env="REDIS_SESSION_TTL")  # 1 hour
+    
     # Application
     app_name: str = "EduMorph RAG"
     app_version: str = "1.0.0"

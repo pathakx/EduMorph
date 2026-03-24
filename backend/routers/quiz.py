@@ -7,7 +7,7 @@ import logging
 import time
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.services.vector_store import get_vector_store
@@ -79,14 +79,44 @@ class QuizEvaluateResponse(BaseModel):
 
 
 @router.post("/generate", response_model=QuizGenerateResponse)
-async def generate_quiz(request: QuizGenerateRequest):
+async def generate_quiz(raw_req: Request, request: QuizGenerateRequest):
     """
     Generate a quiz based on uploaded documents.
-    
-    - Retrieves relevant content from vector store
-    - Uses AI to create educational questions
-    - Returns questions without answers for student
     """
+    user_id = raw_req.headers.get("X-User-Id", "")
+    if user_id and request.topic:
+        # Use M₂-driven adaptive difficulty
+        try:
+            from backend.services.adaptive_quiz import generate_adaptive_quiz
+            result = await generate_adaptive_quiz(
+                user_id=user_id,
+                topic=request.topic,
+                num_questions=request.num_questions,
+                document_ids=getattr(request, "document_ids", [])
+            )
+            import uuid
+            from datetime import datetime
+            
+            questions = []
+            for q in result.get("questions", []):
+                questions.append(QuizQuestion(
+                    id=q.get("id", len(questions) + 1),
+                    question=q.get("question", ""),
+                    difficulty=q.get("difficulty", "medium"),
+                    expected_answer=q.get("correct_answer", ""),
+                    key_concepts=["adaptive"]
+                ))
+            
+            return QuizGenerateResponse(
+                quiz_id=str(uuid.uuid4())[:8],
+                questions=questions,
+                topic=request.topic,
+                generated_at=datetime.now().isoformat()
+            )
+        except Exception as e:
+            logger.warning(f"Adaptive quiz failed, falling back: {e}")
+            pass
+
     start_time = time.time()
     
     try:
@@ -170,7 +200,7 @@ async def generate_quiz(request: QuizGenerateRequest):
 
 
 @router.post("/evaluate", response_model=QuizEvaluateResponse)
-async def evaluate_quiz(request: QuizEvaluateRequest):
+async def evaluate_quiz(raw_req: Request, request: QuizEvaluateRequest):
     """
     Evaluate student's quiz answers.
     
@@ -211,6 +241,24 @@ async def evaluate_quiz(request: QuizEvaluateRequest):
             ))
         
         processing_time = (time.time() - start_time) * 1000
+        
+        # M₂ error storage (Phase 5)
+        try:
+            user_id = raw_req.headers.get("X-User-Id", "")
+            if user_id:
+                from backend.services.qdrant_service import store_student_error
+                for evaluation in eval_data.get("evaluations", []):
+                    if not evaluation.get("is_correct", True):
+                        for concept in evaluation.get("missing_concepts", []):
+                            store_student_error(
+                                user_id=user_id,
+                                concept=concept,
+                                question=evaluation.get("question", ""),
+                                wrong_answer=evaluation.get("student_answer", "")
+                            )
+        except Exception as m2_err:
+            logger.warning(f"M₂ storage skipped: {m2_err}")
+
         # Save quiz result to Neon PostgreSQL (Phase 3)
         try:
             from backend.services import db_service

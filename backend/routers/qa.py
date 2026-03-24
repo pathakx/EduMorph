@@ -13,6 +13,10 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 from pydantic import BaseModel
 
+from backend.services.memory_rag import unified_ask
+
+from backend.services.memory_rag import unified_ask
+
 from backend.config import get_settings
 from backend.models import (
     QuestionRequest,
@@ -45,126 +49,40 @@ class StreamQuestionRequest(BaseModel):
 )
 @limiter.limit("20/minute")
 async def ask_question(request: Request, body: QuestionRequest = None):
-    """
-    Ask a question about the uploaded educational materials.
-    
-    The system will:
-    1. Search for relevant content in uploaded documents
-    2. Generate an educational, structured answer
-    3. Cite sources from the materials
-    
-    If no relevant information is found, the system will clearly indicate this.
-    """
-    start_time = time.time()
-    
-    try:
-        question = body.question.strip()
+    """Now uses 3-tier unified RAG: M₁ Redis + M₂ Qdrant + M₃ Qdrant"""
+    import time
+    t = time.time()
+    session_id = request.headers.get("X-Session-Id", "default")
+    user_id = request.headers.get("X-User-Id", "")
 
-        # Log engagement event (Phase 3)
-        try:
-            from backend.services import db_service
-            from backend.config import get_settings
-            uid = get_settings().default_user_id
-            if uid:
-                db_service.log_event(uid, "chat_question", {"question_preview": question[:80]})
-        except Exception:
-            pass
-        
-        if len(question) < 3:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Question is too short. Please provide more context."
-            )
-        
-        logger.info(f"Processing question: {question[:100]}...")
-        
-        vector_store = get_vector_store()
-        llm_service = get_llm_service()
-        
-        # Check if LLM is configured
-        if not llm_service.is_configured():
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="LLM service not configured. Please set GROQ_API_KEY in environment variables."
-            )
-        
-        # Check if we have any documents
-        if not vector_store.has_documents():
-            answer = await llm_service.generate_no_context_response(question)
-            processing_time = (time.time() - start_time) * 1000
-            
-            return AnswerResponse(
-                success=True,
-                question=question,
-                answer=answer,
-                sources=[],
-                processing_time_ms=processing_time
-            )
-        
-        # Query the vector store
-        settings = get_settings()
-        results = vector_store.query(
-            query_text=question,
-            n_results=settings.max_context_chunks
-        )
-        
-        # Prepare context chunks for LLM
-        context_chunks = []
-        source_chunks = []
-        
-        documents = results.get("documents", [[]])[0]
-        metadatas = results.get("metadatas", [[]])[0]
-        distances = results.get("distances", [[]])[0]
-        ids = results.get("ids", [[]])[0]
-        
-        for i, (doc, meta, dist, chunk_id) in enumerate(zip(documents, metadatas, distances, ids)):
-            if doc:  # Skip empty results
-                # Convert distance to similarity score (ChromaDB uses L2 distance)
-                # Lower distance = higher similarity
-                similarity = max(0, 1 - (dist / 2))  # Normalize to 0-1 range
-                
-                context_chunks.append({
-                    "content": doc,
-                    "metadata": meta
-                })
-                
-                source_chunks.append(SourceChunk(
-                    document_id=meta.get("document_id", "unknown"),
-                    document_name=meta.get("filename", "Unknown source"),
-                    chunk_id=chunk_id,
-                    content_preview=doc[:200] + "..." if len(doc) > 200 else doc,
-                    relevance_score=round(similarity, 3)
-                ))
-        
-        # Generate answer
-        if context_chunks:
-            answer = await llm_service.generate_answer(question, context_chunks)
-        else:
-            answer = (
-                "I couldn't find any relevant information in the uploaded materials "
-                "to answer your question. Please try rephrasing or upload additional documents."
-            )
-        
-        processing_time = (time.time() - start_time) * 1000
-        
-        logger.info(f"Question answered in {processing_time:.2f}ms")
-        
-        return AnswerResponse(
-            success=True,
-            question=question,
-            answer=answer,
-            sources=source_chunks,
-            processing_time_ms=round(processing_time, 2)
-        )
-        
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error answering question: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to process question: {str(e)}"
-        )
+    result = await unified_ask(
+        question=body.question,
+        session_id=session_id,
+        user_id=user_id,
+        document_ids=getattr(body, "document_ids", None),
+        mode=getattr(body, "mode", "chat")
+    )
+
+    # Flag potential hallucination (no source citations in answer)
+    try:
+        from backend.services.kpi_tracker import record_hallucination_flag
+        record_hallucination_flag("[" not in result["answer"])
+    except ImportError:
+        pass
+
+    return AnswerResponse(
+        success=True,
+        question=body.question,
+        answer=result["answer"],
+        sources=[SourceChunk(
+            document_id="unknown",
+            document_name=s["filename"],
+            chunk_id=s.get("chunk_id", ""),
+            content_preview="",
+            relevance_score=s["score"]
+        ) for s in result["sources"]],
+        processing_time_ms=result["latency_ms"]
+    )
 
 
 @router.post("/ask/stream", tags=["Question-Answering"])

@@ -14,7 +14,8 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 from backend.config import get_settings
-from backend.routers import documents, qa, quiz, flashcards, teacher, analytics, auth
+from backend.routers import documents, qa, quiz, flashcards, teacher, analytics, auth, intelligence
+from backend.services.qdrant_service import ensure_collections
 
 # Configure logging
 logging.basicConfig(
@@ -36,6 +37,12 @@ async def lifespan(app: FastAPI):
     
     # Ensure directories exist
     settings.ensure_directories()
+    
+    # Initialize Qdrant M2/M3 vector store schemas
+    try:
+        ensure_collections()
+    except Exception as e:
+        logger.error(f"Failed to ensure Qdrant collections: {e}")
     
     # Pre-initialize vector store to load persisted data
     from backend.services.vector_store import get_vector_store
@@ -118,6 +125,7 @@ app.include_router(quiz.router)
 app.include_router(flashcards.router)
 app.include_router(teacher.router)
 app.include_router(analytics.router)
+app.include_router(intelligence.router)
 
 
 @app.get("/", tags=["Root"])
