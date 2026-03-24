@@ -1,0 +1,29 @@
+# Core dependencies
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9
+
+# Document processing
+PyMuPDF==1.23.21
+python-docx==1.1.0
+
+# Vector store and embeddings
+chromadb>=0.5.0
+sentence-transformers==2.3.1
+
+# LLM integration
+groq==0.4.2
+
+# Utilities
+pydantic==2.6.1
+pydantic-settings==2.1.0
+python-dotenv==1.0.1
+
+# Testing
+pytest>=7.0.0,<8.0.0
+pytest-asyncio==0.23.4
+httpx==0.26.0
+
+numpy==1.26.4
+
+psycopg2-binary==2.9.9
