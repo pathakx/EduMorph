@@ -57,7 +57,7 @@ class Settings(BaseSettings):
     qdrant_curriculum_collection: str = Field(default="edumorph_curriculum", env="QDRANT_CURRICULUM_COLLECTION")
     qdrant_memory_collection: str = Field(default="edumorph_student_memory", env="QDRANT_MEMORY_COLLECTION")
     redis_session_ttl: int = Field(default=3600, env="REDIS_SESSION_TTL")  # 1 hour
-    
+    lms_webhook_secret: str = Field(default="", env="LMS_WEBHOOK_SECRET")
     # Application
     app_name: str = "EduMorph RAG"
     app_version: str = "1.0.0"

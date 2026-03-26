@@ -1,4 +1,4 @@
-import { Plus, MessageSquare, Trash2, BarChart3, Home, Zap, FileText, BookOpen } from 'lucide-react';
+import { Plus, MessageSquare, Trash2, BarChart3, Home, Zap, FileText, BookOpen, Image as ImageIcon, Trophy, Network } from 'lucide-react';
 
 export default function Sidebar({
     coaches,
@@ -15,6 +15,9 @@ export default function Sidebar({
         { id: 'topics', icon: BookOpen, label: 'Topics' },
         { id: 'flashcards', icon: Zap, label: 'Flashcards' },
         { id: 'quizzes', icon: FileText, label: 'Quizzes' },
+        { id: 'multimodal', icon: ImageIcon, label: 'Image Q&A' },
+        { id: 'knowledge', icon: Network, label: 'Knowledge Graph' },
+        { id: 'leaderboard', icon: Trophy, label: 'Leaderboard' },
         { id: 'progress', icon: BarChart3, label: 'Progress' },
         { id: 'chat', icon: MessageSquare, label: 'AI Tutor' }
     ];

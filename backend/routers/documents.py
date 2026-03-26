@@ -61,9 +61,26 @@ async def upload_document(file: UploadFile = File(...)):
         
         existing_doc = vector_store.get_document_by_hash(content_hash)
         if existing_doc:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=f"This document has already been uploaded as '{existing_doc.get('filename', 'unknown')}'"
+            logger.info(f"Document already exists, returning existing ID: {existing_doc['id']}")
+            # Parse uploaded_at properly if needed
+            uploaded_at_val = existing_doc.get("uploaded_at", datetime.utcnow())
+            if isinstance(uploaded_at_val, str):
+                try:
+                    uploaded_at_val = datetime.fromisoformat(uploaded_at_val)
+                except:
+                    uploaded_at_val = datetime.utcnow()
+                    
+            return DocumentUploadResponse(
+                success=True,
+                message=f"Document '{existing_doc.get('filename', 'unknown')}' matched existing file, linked successfully.",
+                document=DocumentMetadata(
+                    id=existing_doc["id"],
+                    filename=existing_doc.get("filename", filename),
+                    file_type=existing_doc.get("file_type", file_ext),
+                    chunk_count=existing_doc.get("chunk_count", 0),
+                    uploaded_at=uploaded_at_val,
+                    file_size_bytes=existing_doc.get("file_size_bytes", len(content))
+                )
             )
         
         # Extract text
@@ -92,6 +109,14 @@ async def upload_document(file: UploadFile = File(...)):
             file_type=file_ext,
             file_size=len(content)
         )
+
+        # Build knowledge graph from new chunks (Phase 6)
+        try:
+            from backend.services.knowledge_graph import add_chunk_to_graph
+            for chunk in chunks:
+                add_chunk_to_graph(chunk.content)
+        except Exception as kg_err:
+            logger.warning(f"Knowledge graph update skipped: {kg_err}")
 
         # Persist raw file to local upload directory (Phase 4 Step 6)
         try:

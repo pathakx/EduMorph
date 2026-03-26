@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from './hooks/useTranslation';
 import { Menu, X, Brain, Search, User, Settings, TrendingUp, LogOut, ChevronDown, Globe, Wifi, WifiOff } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import WelcomeScreen from './components/WelcomeScreen';
@@ -14,7 +15,11 @@ import { useAppContext } from './context/AppContext';
 import TeacherDashboard from './components/TeacherDashboard';
 import ProgressAnalytics from './components/ProgressAnalytics';
 import LoginPage from './components/LoginPage';
-
+import GamificationBar from './components/GamificationBar';
+import Leaderboard from './components/Leaderboard';
+import KnowledgeGraphViewer from './components/KnowledgeGraphViewer';
+import ImageUploadChat from './components/ImageUploadChat';
+import BadgeGallery from './components/BadgeGallery';
 // Local storage keys
 const COACHES_KEY = 'edumorph_coaches';
 const COACH_DOCS_KEY = 'edumorph_coach_documents';
@@ -43,6 +48,7 @@ export default function App() {
     const [searchQuery, setSearchQuery] = useState('');
     const { isTeacherMode, setIsTeacherMode, teacherAlerts, activeAlert, setActiveAlert } = useAppContext();
     const languages = ['English', 'हिंदी', 'मराठी', 'தமிழ்'];
+    const { t } = useTranslation(language);
 
     useEffect(() => {
         if (currentUser) {
@@ -286,6 +292,15 @@ export default function App() {
             case 'progress':
                 setView('progress');
                 break;
+            case 'multimodal':
+                setView('multimodal');
+                break;
+            case 'leaderboard':
+                setView('leaderboard');
+                break;
+            case 'knowledge':
+                setView('knowledge');
+                break;
             case 'chat':
                 if (activeCoach) {
                     setChatMode('chat');
@@ -397,6 +412,21 @@ export default function App() {
                         onOpenTopics={() => { setView('upload'); setActiveSection('topics'); }}
                     />
                 );
+            case 'multimodal':
+                return <ImageUploadChat userId={currentUser?.id} />;
+            case 'leaderboard':
+                return (
+                    <div className="space-y-6 max-w-4xl mx-auto w-full p-4 lg:p-6 overflow-y-auto max-h-[calc(100vh-140px)]">
+                        <Leaderboard currentUserId={currentUser?.id} />
+                        <BadgeGallery userId={currentUser?.id} />
+                    </div>
+                );
+            case 'knowledge':
+                return (
+                    <div className="p-4 lg:p-6 max-w-5xl mx-auto w-full">
+                        <KnowledgeGraphViewer />
+                    </div>
+                );
             default:
                 return <WelcomeScreen onCreateCoach={() => setShowCreateModal(true)} />;
         }
@@ -433,7 +463,7 @@ export default function App() {
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                             <input
                                 type="text"
-                                placeholder="Search topics, notes, or ask a question..."
+                                placeholder={t('search_placeholder')}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
@@ -457,7 +487,7 @@ export default function App() {
                                 <WifiOff size={16} className="text-red-500" />
                             )}
                             <span className="hidden sm:inline text-xs text-gray-600">
-                                {isOnline ? 'Online' : 'Offline'}
+                                {isOnline ? t('online') : t('offline')}
                             </span>
                         </div>
 
@@ -480,7 +510,7 @@ export default function App() {
                                     </div>
                                     <a href="#" className="flex items-center px-4 py-2 hover:bg-gray-50">
                                         <Settings className="w-4 h-4 mr-3 text-gray-400" />
-                                        Settings
+                                        {t('settings')}
                                     </a>
                                     <button
                                         type="button"
@@ -488,7 +518,7 @@ export default function App() {
                                         className="flex items-center w-full px-4 py-2 hover:bg-gray-50 text-left"
                                     >
                                         <TrendingUp className="w-4 h-4 mr-3 text-gray-400" />
-                                        Progress
+                                        {t('progress')}
                                     </button>
                                     <button
                                         type="button"
@@ -496,7 +526,7 @@ export default function App() {
                                         className="flex items-center w-full px-4 py-2 hover:bg-gray-50 text-red-600 text-left cursor-pointer"
                                     >
                                         <LogOut className="w-4 h-4 mr-3" />
-                                        Logout
+                                        {t('logout')}
                                     </button>
                                 </div>
                             )}
@@ -505,11 +535,13 @@ export default function App() {
                 </div>
             </header>
 
+            {!isTeacherMode && <GamificationBar userId={currentUser?.id} />}
+
             <div className="flex">
                 {/* Sidebar - Matching Reference */}
                 <aside className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white shadow-lg border-r border-gray-200 transition-transform duration-300 ease-in-out`}>
                     <div className="flex items-center justify-between p-4 lg:hidden">
-                        <h2 className="font-semibold text-gray-800">Navigation</h2>
+                        <h2 className="font-semibold text-gray-800">{t('navigation')}</h2>
                         <button onClick={() => setSidebarOpen(false)}>
                             <X size={20} />
                         </button>

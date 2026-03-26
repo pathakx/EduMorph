@@ -1,0 +1,14 @@
+{
+  "name": "EduMorph+",
+  "short_name": "EduMorph",
+  "description": "AI-Powered Dual-Agent Learning Ecosystem",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#7c3aed",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

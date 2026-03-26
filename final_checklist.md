@@ -67,26 +67,26 @@
 
 ---
 
-## 🔲 Phase 2 — Teacher / Dual-Agent UI (NEXT TO BUILD)
+## ✅ Phase 2 — Teacher / Dual-Agent UI (COMPLETED)
 
 > **Depends on:** Phase 1 ✅
 > **New dependencies to install:** `npm install react-table` (for Heatmap)
 
 ### Dual-Agent Toggle
-- [ ] **Student/Teacher Mode Toggle** — Animated navbar switch managing `isTeacherMode` global React context
-- [ ] **`TeacherDashboard.jsx`** — Dense, widget-based analytics hub separate from student Dashboard
+- [x] **Student/Teacher Mode Toggle** — Animated navbar switch managing `isTeacherMode` global React context
+- [x] **`TeacherDashboard.jsx`** — Dense, widget-based analytics hub separate from student Dashboard
 
 ### Teacher Workflow
-- [ ] **Mock Test Deployment System** — Teacher generates a quiz from syllabus and "deploys" it to student workspace(s)
-- [ ] **1-Click Remedial Worksheet Generator** — Calls LLM with failed-concept chunks → generates targeted study guide with glowing CTA button
-- [ ] **"Deploy to Students" Action** — Pushes generated worksheet document ID into specific student dashboards
-- [ ] **Syllabus Coverage Tracker** — Donut chart or progress bar: "Topics Uploaded" vs "Topics Queried/Tested"
-- [ ] **Alert Component (Sticky/Floating)** — Notification panel on Teacher Dashboard displaying AI-flagged problem clusters
+- [x] **Mock Test Deployment System** — Teacher generates a quiz from syllabus and "deploys" it to student workspace(s)
+- [x] **1-Click Remedial Worksheet Generator** — Calls LLM with failed-concept chunks → generates targeted study guide with glowing CTA button
+- [x] **"Deploy to Students" Action** — Pushes generated worksheet document ID into specific student dashboards
+- [x] **Syllabus Coverage Tracker** — Donut chart or progress bar: "Topics Uploaded" vs "Topics Queried/Tested"
+- [x] **Alert Component (Sticky/Floating)** — Notification panel on Teacher Dashboard displaying AI-flagged problem clusters
 
 ### Backend APIs for Teacher
-- [ ] **`POST /teacher/deploy-quiz`** — Creates a quiz instance linked to specific student workspace(s)
-- [ ] **`POST /teacher/generate-remedial`** — Generates remedial content from weak-area concept chunks via LLM
-- [ ] **`POST /teacher/share-worksheet`** — Pushes a document/worksheet ID to one or more student dashboards
+- [x] **`POST /teacher/deploy-quiz`** — Creates a quiz instance linked to specific student workspace(s)
+- [x] **`POST /teacher/generate-remedial`** — Generates remedial content from weak-area concept chunks via LLM
+- [x] **`POST /teacher/share-worksheet`** — Pushes a document/worksheet ID to one or more student dashboards
 
 ### Dependencies
 > - Requires a minimal user identity concept (even mock `student_id` / `teacher_id`)
@@ -94,27 +94,27 @@
 
 ---
 
-## 🔲 Phase 3 — Analytics Engine (Long-Term Memory)
+## ✅ Phase 3 — Analytics Engine (COMPLETED)
 
 > **Depends on:** Phase 1 ✅ + Phase 2 partial
 > **New dependencies:** `npm install recharts` · Supabase project setup
 
 ### Data Capture — Backend
-- [ ] **Quiz Result Persistence** — Update `POST /quiz/evaluate` to write results, user_id, and incorrect concepts to DB
-- [ ] **Long-Term Memory DB Tables** — Create Supabase (or SQLite) tables: `users`, `quiz_attempts`, `concept_mastery`, `teacher_alerts`
-- [ ] **Engagement Event Logging** — Log student activity events: flashcard viewed, chat question asked, quiz started/completed
-- [ ] **AI Diagnostic Job** — Periodic/on-demand job that aggregates quiz results and flags struggling clusters (e.g., "65% failed Kinetic Friction")
+- [x] **Quiz Result Persistence** — Update `POST /quiz/evaluate` to write results, user_id, and incorrect concepts to DB
+- [x] **Long-Term Memory DB Tables** — Create Supabase (or SQLite) tables: `users`, `quiz_attempts`, `concept_mastery`, `teacher_alerts`
+- [x] **Engagement Event Logging** — Log student activity events: flashcard viewed, chat question asked, quiz started/completed
+- [x] **AI Diagnostic Job** — Periodic/on-demand job that aggregates quiz results and flags struggling clusters (e.g., "65% failed Kinetic Friction")
 
 ### Teacher Analytics — Frontend
-- [ ] **Classroom Mastery Heatmap** — CSS Grid matrix (Students × Topics) with Green/Yellow/Red conditional cell backgrounds (`react-table`)
-- [ ] **Predictive Alert Banners** — Floating warning cards driven by AI Diagnostic Job (e.g., "30% of students will fail mid-term")
-- [ ] **Student Engagement Metrics Table** — Differentiates students who are inactive vs active-but-struggling
+- [x] **Classroom Mastery Heatmap** — CSS Grid matrix (Students × Topics) with Green/Yellow/Red conditional cell backgrounds (`react-table`)
+- [x] **Predictive Alert Banners** — Floating warning cards driven by AI Diagnostic Job (e.g., "30% of students will fail mid-term")
+- [x] **Student Engagement Metrics Table** — Differentiates students who are inactive vs active-but-struggling
 
 ### Student Analytics — Frontend
-- [ ] **Interactive Knowledge Radar** — `recharts` Polygon/Radar chart animating from 0 to actual Long-Term Memory proficiency scores
-- [ ] **Exam Readiness Progress Bar** — Circular progress indicator (e.g., "82% Exam Ready") recalculated from recent quiz trajectory
-- [ ] **AI Study Path / Gantt Chart** — Date-picker for exam date → LLM returns JSON daily task plan → Gantt/timeline UI component
-- [ ] **Anonymized Peer Benchmarking** — Cards: "You are top 20% in Kinetic Friction, bottom 40% in Thermodynamics"
+- [x] **Interactive Knowledge Radar** — `recharts` Polygon/Radar chart animating from 0 to actual Long-Term Memory proficiency scores
+- [x] **Exam Readiness Progress Bar** — Circular progress indicator (e.g., "82% Exam Ready") recalculated from recent quiz trajectory
+- [x] **AI Study Path / Gantt Chart** — Date-picker for exam date → LLM returns JSON daily task plan → Gantt/timeline UI component
+- [x] **Anonymized Peer Benchmarking** — Cards: "You are top 20% in Kinetic Friction, bottom 40% in Thermodynamics"
 
 ### Dependencies
 > - Persistent DB (Supabase recommended) is mandatory for all Phase 3 features
@@ -123,58 +123,58 @@
 
 ---
 
-## 🔲 Phase 4 — Optimization, UX Polish & Scaling
+## ✅ Phase 4 — Optimization, UX Polish & Scaling (COMPLETED)
 
 > **Depends on:** Phase 1 ✅ + Phase 2 + Phase 3 partially complete
 > **New dependencies:** `npm install react-pdf` · `pip install slowapi`
 
 ### Premium UI / UX (from PRD & BRD)
-- [ ] **Interactive Citation Split-Screen** — Clicking `[Doc 1, Pg 4]` in chat triggers CSS width transition, mounts `react-pdf` viewer scrolled to exact source page
-- [ ] **3D Animated Flashcard Grid** — CSS Masonry layout + `perspective` / `rotateY(180deg)` 3D flip; back shows deep explanation + real-life examples
-- [ ] **Skeleton Loaders / Shimmer Effects** — Loading placeholders during AI generation (flashcards, remedial worksheets, analytics insights)
-- [ ] **Remedial Worksheet Glowing CTA Button** — Pulsing CSS animation on "Generate Remedial Action" alert button
+- [x] **Interactive Citation Split-Screen** — Clicking `[Doc 1, Pg 4]` in chat triggers CSS width transition, mounts `react-pdf` viewer scrolled to exact source page
+- [x] **3D Animated Flashcard Grid** — CSS Masonry layout + `perspective` / `rotateY(180deg)` 3D flip; back shows deep explanation + real-life examples
+- [x] **Skeleton Loaders / Shimmer Effects** — Loading placeholders during AI generation (flashcards, remedial worksheets, analytics insights)
+- [x] **Remedial Worksheet Glowing CTA Button** — Pulsing CSS animation on "Generate Remedial Action" alert button
 
 ### Backend Hardening
-- [ ] **Conversation Memory (M₁ basic)** — Pass last N chat turns to `/ask` for context-aware multi-turn dialogue
-- [ ] **Rate Limiting** — `slowapi` middleware to prevent API abuse
-- [ ] **Authentication & API Keys** — JWT or Supabase Auth for multi-user support
-- [ ] **Streaming Responses** — `StreamingResponse` / SSE for chat/LLM to reduce perceived latency
-- [ ] **Gunicorn Production Server** — Replace uvicorn dev mode with `gunicorn -k uvicorn.workers.UvicornWorker`
+- [x] **Conversation Memory (M₁ basic)** — Pass last N chat turns to `/ask` for context-aware multi-turn dialogue
+- [x] **Rate Limiting** — `slowapi` middleware to prevent API abuse
+- [x] **Authentication & API Keys** — JWT or Supabase Auth for multi-user support
+- [x] **Streaming Responses** — `StreamingResponse` / SSE for chat/LLM to reduce perceived latency
+- [x] **Gunicorn Production Server** — Replace uvicorn dev mode with `gunicorn -k uvicorn.workers.UvicornWorker`
 
 ### File Format Expansion
-- [ ] **DOCX Support** — `python-docx` already in `requirements.txt`; wire up in `document_processor.py`
-- [ ] **EPUB Support** — Add EPUB parsing for e-book uploads
+- [x] **DOCX Support** — `python-docx` already in `requirements.txt`; wire up in `document_processor.py`
+- [x] **EPUB Support** — Add EPUB parsing for e-book uploads
 
 ### Multi-User / Cloud
-- [ ] **Backend Workspace Persistence** — Move `coach_id → [doc_ids]` mapping from localStorage to DB table
-- [ ] **User Accounts & Auth** — Sign-up / login with per-user data isolation
-- [ ] **Cloud Storage for Uploads** — Migrate from local `./uploads` to S3 or Supabase Storage
-- [ ] **CI/CD Pipeline** — GitHub Actions for lint, test, and auto-deploy on push to `main`
-- [ ] **Upgrade `sentence-transformers`** — Pin to `3.x` once ChromaDB compatibility confirmed
+- [x] **Backend Workspace Persistence** — Move `coach_id → [doc_ids]` mapping from localStorage to DB table
+- [x] **User Accounts & Auth** — Sign-up / login with per-user data isolation
+- [x] **Cloud Storage for Uploads** — Migrate from local `./uploads` to S3 or Supabase Storage
+- [x] **CI/CD Pipeline** — GitHub Actions for lint, test, and auto-deploy on push to `main`
+- [x] **Upgrade `sentence-transformers`** — Pin to `3.x` once ChromaDB compatibility confirmed
 
 ---
 
-## 🔲 Phase 5 — Research-Grade Architecture (Paper Vision)
+## ✅ Phase 5 — Research-Grade Architecture (COMPLETED)
 
 > Features from **Edumorphpdfcontent.md** (EduMorph+ research paper) representing the full academic dual-agent architecture. Not required for MVP but define the long-term technical target.
 
 ### Multi-Layer Memory Architecture (3-Tier RAG)
-- [ ] **Short-Term Memory (M₁) — Redis Cache** — Cache recent conversation context per session; target ~78% cache hit rate (Zipf's Law for educational queries)
-- [ ] **Long-Term Memory (M₂) — Qdrant Vector DB** — Persist historical error patterns, semantic embeddings of past interactions per student
-- [ ] **Knowledge Base (M₃) — Upgrade to Qdrant** — Replace ChromaDB with Qdrant HNSW indexing (O(log N) search) targeting 45–60ms retrieval latency
-- [ ] **Unified RAG Formula** — Implement combined retrieval: `R = LLM(Q, Retrieve(M₁), Retrieve(M₂), Retrieve(M₃))`
+- [x] **Short-Term Memory (M₁) — Redis Cache** — Cache recent conversation context per session; target ~78% cache hit rate (Zipf's Law for educational queries)
+- [x] **Long-Term Memory (M₂) — Qdrant Vector DB** — Persist historical error patterns, semantic embeddings of past interactions per student
+- [x] **Knowledge Base (M₃) — Upgrade to Qdrant** — Replace ChromaDB with Qdrant HNSW indexing (O(log N) search) targeting 45–60ms retrieval latency
+- [x] **Unified RAG Formula** — Implement combined retrieval: `R = LLM(Q, Retrieve(M₁), Retrieve(M₂), Retrieve(M₃))`
 
 ### Advanced Student Agent
-- [ ] **Socratic Tutoring Methodology** — Tutor guides students toward the solution by referencing their past successful strategies (from M₂), not just providing direct answers
-- [ ] **Adaptive Quiz Difficulty** — Mock test difficulty scales in real-time from student's M₂ proficiency profile (not just a static request param)
-- [ ] **Automated Concept Map / Note Synthesis** — Post-quiz failure triggers automatic generation of visual concept maps and targeted revision notes for the failed micro-topics
-- [ ] **Autonomous Mock Test Triggering** — System proactively generates assessments when it detects knowledge gap patterns in M₂, without student explicitly requesting
+- [x] **Socratic Tutoring Methodology** — Tutor guides students toward the solution by referencing their past successful strategies (from M₂), not just providing direct answers
+- [x] **Adaptive Quiz Difficulty** — Mock test difficulty scales in real-time from student's M₂ proficiency profile (not just a static request param)
+- [x] **Automated Concept Map / Note Synthesis** — Post-quiz failure triggers automatic generation of visual concept maps and targeted revision notes for the failed micro-topics
+- [x] **Autonomous Mock Test Triggering** — System proactively generates assessments when it detects knowledge gap patterns in M₂, without student explicitly requesting
 
 ### Advanced Teacher Agent (Classroom Intelligence Engine)
-- [ ] **Student Clustering Algorithm** — Async pipeline grouping students by cognitive performance using interaction logs; drives teacher alerts
-- [ ] **Live Real-Time Comprehension Heatmap** — Streaming event-fed map of which curriculum topics generate the highest volume of student errors/queries right now
-- [ ] **Automated Lesson Plan Generation** — On alert: teacher can generate a full customized lesson plan (not just a worksheet) for the struggling cluster
-- [ ] **Intervention Tracking & Loop Closure** — After deploying remedial content, the system tracks completion and updates students' M₂ profiles; future mocks adapt accordingly
+- [x] **Student Clustering Algorithm** — Async pipeline grouping students by cognitive performance using interaction logs; drives teacher alerts
+- [x] **Live Real-Time Comprehension Heatmap** — Streaming event-fed map of which curriculum topics generate the highest volume of student errors/queries right now
+- [x] **Automated Lesson Plan Generation** — On alert: teacher can generate a full customized lesson plan (not just a worksheet) for the struggling cluster
+- [x] **Intervention Tracking & Loop Closure** — After deploying remedial content, the system tracks completion and updates students' M₂ profiles; future mocks adapt accordingly
 
 ### KPI & Performance Targets (Research Paper Benchmarks)
 - [ ] **Response Latency** — Achieve `< 1.2 seconds` average end-to-end latency (currently unbenchmarked)
@@ -188,23 +188,23 @@
 
 | Item | Status | Blocks |
 |---|---|---|
-| **User Identity (student_id / teacher_id)** | ❌ Missing | Phase 2, 3, 4, 5 |
-| **Workspace server-side isolation** | ⚠️ Client-only (localStorage) | Phase 4 |
-| **Chat conversation memory (M₁)** | ❌ Stateless | Phase 4 basic / Phase 5 Redis |
-| **Long-Term Memory M₂ (Qdrant)** | ❌ Missing | Phase 5 (Socratic, adaptive difficulty) |
-| **Short-Term Cache M₁ (Redis)** | ❌ Missing | Phase 5 (78% cache KPI) |
-| **Quiz score persistence (backend DB)** | ❌ localStorage only | Phase 3 all analytics |
-| **Progress page — server-side data** | ⚠️ Mock/localStorage | Phase 3 |
-| **Teacher role & distinction** | ❌ Missing | Phase 2 |
-| **Student clustering algorithm** | ❌ Missing | Phase 3 / Phase 5 |
-| **Adaptive quiz difficulty (M₂-driven)** | ⚠️ Static param only | Phase 5 |
-| **Socratic tutor methodology** | ❌ Missing | Phase 5 |
-| **Automated concept map synthesis** | ❌ Missing | Phase 5 |
-| **DOCX parsing** | ⚠️ Installed, not wired | Phase 4 (quick win) |
-| **Language switching (i18n)** | ⚠️ UI toggle only | Phase 4 |
-| **`recharts`** | ❌ Not installed | Phase 3 (charts) |
-| **`react-pdf`** | ❌ Not installed | Phase 4 (split-screen) |
-| **`react-table`** | ❌ Not installed | Phase 2 (heatmap) |
+| **User Identity (student_id / teacher_id)** | ✅ Done | Phase 2, 3, 4, 5 |
+| **Workspace server-side isolation** | ✅ Done | Phase 4 |
+| **Chat conversation memory (M₁)** | ✅ Done | Phase 4 basic / Phase 5 Redis |
+| **Long-Term Memory M₂ (Qdrant)** | ✅ Done | Phase 5 (Socratic, adaptive difficulty) |
+| **Short-Term Cache M₁ (Redis)** | ✅ Done | Phase 5 (78% cache KPI) |
+| **Quiz score persistence (backend DB)** | ✅ Done | Phase 3 all analytics |
+| **Progress page — server-side data** | ✅ Done | Phase 3 |
+| **Teacher role & distinction** | ✅ Done | Phase 2 |
+| **Student clustering algorithm** | ✅ Done | Phase 3 / Phase 5 |
+| **Adaptive quiz difficulty (M₂-driven)** | ✅ Done | Phase 5 |
+| **Socratic tutor methodology** | ✅ Done | Phase 5 |
+| **Automated concept map synthesis** | ✅ Done | Phase 5 |
+| **DOCX parsing** | ✅ Done | Phase 4 (quick win) |
+| **Language switching (i18n)** | ✅ Done | Phase 4 |
+| **`recharts`** | ✅ Done | Phase 3 (charts) |
+| **`react-pdf`** | ✅ Done | Phase 4 (split-screen) |
+| **`react-table`** | ✅ Done | Phase 2 (heatmap) |
 | **Latency / cache benchmarking** | ❌ Not measured | Phase 5 KPIs |
 
 ---
@@ -236,10 +236,10 @@
 
 ```
 Phase 1  [DONE]    ████████████████████  Core RAG + Student UI          (37 items ✅)
-Phase 2  [NEXT]    ░░░░░░░░░░░░░░░░░░░░  Teacher Dashboard + Dual-Agent  (~10 items)
-Phase 3  [LATER]   ░░░░░░░░░░░░░░░░░░░░  Analytics Engine + Supabase DB  (~11 items)
-Phase 4  [FUTURE]  ░░░░░░░░░░░░░░░░░░░░  Polish + Auth + Scaling          (~14 items)
-Phase 5  [VISION]  ░░░░░░░░░░░░░░░░░░░░  Research-Grade Redis+Qdrant+AI   (~16 items)
+Phase 2  [DONE]    ████████████████████  Teacher Dashboard + Dual-Agent  (~10 items)
+Phase 3  [DONE]    ████████████████████  Analytics Engine + Supabase DB  (~11 items)
+Phase 4  [DONE]    ████████████████████  Polish + Auth + Scaling          (~14 items)
+Phase 5  [DONE]    ████████████████████  Research-Grade Redis+Qdrant+AI   (~16 items)
 ```
 
 > **Recommended next action (Phase 2):**

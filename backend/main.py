@@ -14,7 +14,7 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 from backend.config import get_settings
-from backend.routers import documents, qa, quiz, flashcards, teacher, analytics, auth, intelligence
+from backend.routers import documents, qa, quiz, flashcards, teacher, analytics, auth, intelligence, multimodal, lms, gamification
 from backend.services.qdrant_service import ensure_collections
 
 # Configure logging
@@ -126,6 +126,9 @@ app.include_router(flashcards.router)
 app.include_router(teacher.router)
 app.include_router(analytics.router)
 app.include_router(intelligence.router)
+app.include_router(multimodal.router)
+app.include_router(lms.router)
+app.include_router(gamification.router)
 
 
 @app.get("/", tags=["Root"])

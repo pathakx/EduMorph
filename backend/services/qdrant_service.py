@@ -96,15 +96,19 @@ def query_curriculum(query_text: str, n_results: int = 5,
             FieldCondition(key="document_id", match=MatchValue(any=document_ids))
         ])
 
-    results = client.search(
-        collection_name=s.qdrant_curriculum_collection,
-        query_vector=query_vector,
-        query_filter=query_filter,
-        limit=n_results,
-        with_payload=True
-    )
-    return [{"text": r.payload["text"], "filename": r.payload.get("filename",""),
-             "score": r.score, "chunk_id": r.payload.get("chunk_id","")} for r in results]
+    try:
+        results = client.search(
+            collection_name=s.qdrant_curriculum_collection,
+            query_vector=query_vector,
+            query_filter=query_filter,
+            limit=n_results,
+            with_payload=True
+        )
+        return [{"text": r.payload["text"], "filename": r.payload.get("filename",""),
+                 "score": r.score, "chunk_id": r.payload.get("chunk_id","")} for r in results]
+    except Exception as e:
+        logger.warning(f"Qdrant query failed (WinError 10061 usually implies Docker container isn't running): {e}")
+        return []
 
 
 # ── M₂: Student Long-Term Memory ──────────────────────────────────────────────

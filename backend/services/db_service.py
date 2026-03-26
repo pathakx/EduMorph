@@ -287,3 +287,134 @@ def delete_file_from_disk(filename: str, upload_dir: str) -> bool:
         return True
     return False
 
+# ── XP and Level System ────────────────────────────────────────────────────
+
+XP_REWARDS = {
+    "quiz_completed": 20,
+    "perfect_score": 50,
+    "flashcard_viewed": 2,
+    "chat_question": 5,
+    "streak_bonus": 10,
+    "first_upload": 30,
+}
+
+LEVEL_THRESHOLDS = [0, 100, 250, 500, 900, 1400, 2100, 3000, 4200, 6000, 10000]
+
+def compute_level(xp: int) -> int:
+    for lvl, threshold in enumerate(LEVEL_THRESHOLDS):
+        if xp < threshold:
+            return max(1, lvl)
+    return len(LEVEL_THRESHOLDS)
+
+
+def award_xp(user_id: str, action: str) -> dict:
+    """Award XP for an action, update level, check streak, return summary."""
+    from datetime import date
+
+    xp_gain = XP_REWARDS.get(action, 0)
+    if xp_gain == 0:
+        return {}
+
+    with db_cursor() as (conn, cur):
+        cur.execute(
+            "SELECT xp, level, streak_days, last_active FROM users WHERE id = %s",
+            (user_id,)
+        )
+        row = cur.fetchone()
+        if not row:
+            return {}
+        cols = [desc[0] for desc in cur.description]
+        user = dict(zip(cols, row))
+
+    new_xp = (user.get("xp") or 0) + xp_gain
+
+    # Streak logic
+    today = date.today()
+    last = user.get("last_active")
+    streak = user.get("streak_days") or 0
+    if last:
+        delta = (today - (last if isinstance(last, date) else date.fromisoformat(str(last)))).days
+        streak = streak + 1 if delta == 1 else (0 if delta > 1 else streak)
+        if delta == 1:
+            new_xp += XP_REWARDS["streak_bonus"]
+    else:
+        streak = 1
+
+    new_level = compute_level(new_xp)
+    leveled_up = new_level > (user.get("level") or 1)
+
+    with db_cursor() as (conn, cur):
+        cur.execute("""
+            UPDATE users SET xp = %s, level = %s, streak_days = %s, last_active = %s
+            WHERE id = %s
+        """, (new_xp, new_level, streak, today.isoformat(), user_id))
+
+    # Check badge conditions
+    _check_and_award_badges(user_id, action, new_xp, streak)
+
+    return {"xp_gained": xp_gain, "new_xp": new_xp,
+            "new_level": new_level, "leveled_up": leveled_up, "streak": streak}
+
+
+def _check_and_award_badges(user_id: str, action: str, xp: int, streak: int):
+    with db_cursor() as (conn, cur):
+        cur.execute("SELECT badge_type FROM badges WHERE user_id = %s", (user_id,))
+        existing = {row[0] for row in cur.fetchall()}
+
+    to_award = []
+    if action == "quiz_completed" and "first_quiz" not in existing:
+        to_award.append("first_quiz")
+    if action == "perfect_score" and "perfect_score" not in existing:
+        to_award.append("perfect_score")
+    if streak >= 7 and "streak_7" not in existing:
+        to_award.append("streak_7")
+    if streak >= 30 and "streak_30" not in existing:
+        to_award.append("streak_30")
+    if xp >= 1000 and "xp_1000" not in existing:
+        to_award.append("xp_1000")
+
+    for badge in to_award:
+        with db_cursor() as (conn, cur):
+            cur.execute(
+                "INSERT INTO badges (user_id, badge_type) VALUES (%s, %s)",
+                (user_id, badge)
+            )
+
+
+def get_leaderboard(limit: int = 10) -> list:
+    with db_cursor() as (conn, cur):
+        cur.execute("""
+            SELECT id, name, xp, level,
+                   RANK() OVER (ORDER BY xp DESC) AS rank
+            FROM users WHERE role = 'student'
+            LIMIT %s
+        """, (limit,))
+        return _row_to_dict(cur, cur.fetchall())
+
+
+def get_user_badges(user_id: str) -> list:
+    with db_cursor() as (conn, cur):
+        cur.execute("SELECT * FROM badges WHERE user_id = %s", (user_id,))
+        return _row_to_dict(cur, cur.fetchall())
+
+
+def get_user_xp_summary(user_id: str) -> dict:
+    with db_cursor() as (conn, cur):
+        cur.execute(
+            "SELECT xp, level, streak_days FROM users WHERE id = %s",
+            (user_id,)
+        )
+        row = cur.fetchone()
+        if not row:
+            return {"xp": 0, "level": 1, "streak_days": 0,
+                    "next_level_xp": 100, "level_progress_pct": 0}
+        cols = [desc[0] for desc in cur.description]
+        user = dict(zip(cols, row))
+
+    xp = user.get("xp") or 0
+    level = user.get("level") or 1
+    next_threshold = LEVEL_THRESHOLDS[min(level, len(LEVEL_THRESHOLDS)-1)]
+    prev_threshold = LEVEL_THRESHOLDS[max(0, level-1)]
+    progress = round((xp - prev_threshold) / max(1, next_threshold - prev_threshold) * 100)
+    return {**user, "next_level_xp": next_threshold,
+            "level_progress_pct": min(100, progress)}
